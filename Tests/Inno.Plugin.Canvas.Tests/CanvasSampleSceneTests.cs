@@ -1,12 +1,12 @@
 using System;
 using System.Linq;
 using Inno.Assets;
-using Inno.Canvas.Samples;
+using Inno.Plugin.Canvas.Samples;
 using Inno.Scene;
 using Inno.UI;
 using Xunit;
 
-namespace Inno.Canvas.Tests;
+namespace Inno.Plugin.Canvas.Tests;
 
 public sealed class CanvasSampleSceneTests
 {

@@ -21,7 +21,7 @@ using Inno.Scene;
 using Inno.UI.Assets;
 using Inno.Text.Assets;
 
-namespace Inno.Canvas.Tests;
+namespace Inno.Plugin.Canvas.Tests;
 
 internal sealed class CanvasFixture : IDisposable
 {

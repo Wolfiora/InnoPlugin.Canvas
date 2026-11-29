@@ -9,7 +9,7 @@ using InnoEditor.Rendering.Assets;
 using InnoEditor.Rendering.Shaders;
 using AssetsApi = InnoEngine.Assets.Assets;
 
-namespace Inno.Canvas;
+namespace Inno.Plugin.Canvas;
 
 /// <summary>
 /// Creates the complete premultiplied Canvas material shader from source-local stage functions.

@@ -46,9 +46,9 @@
     <ProjectReference Include="../../../InnoEngine/src/content/references/Inno.References/Inno.References.csproj" />
     <ProjectReference Include="../../../InnoEngine/src/content/scene/Inno.Scene/Inno.Scene.csproj" />
     <ProjectReference Include="../../../InnoEngine/src/content/scene/Inno.Scene.Assets/Inno.Scene.Assets.csproj" />
-    <ProjectReference Include="../../../InnoEngine/src/composition/editor/features/Inno.Editor.Assets/Inno.Editor.Assets.csproj" />
-    <ProjectReference Include="../../../InnoEngine/src/composition/editor/features/Inno.Editor.Rendering/Inno.Editor.Rendering.csproj" />
-    <ProjectReference Include="../../../InnoEngine/src/composition/editor/features/Inno.Editor.Shaders/Inno.Editor.Shaders.csproj" />
+    <ProjectReference Include="../../../InnoEngine/src/editor/features/Inno.Editor.Assets/Inno.Editor.Assets.csproj" />
+    <ProjectReference Include="../../../InnoEngine/src/editor/features/Inno.Editor.Rendering/Inno.Editor.Rendering.csproj" />
+    <ProjectReference Include="../../../InnoEngine/src/editor/features/Inno.Editor.Shaders/Inno.Editor.Shaders.csproj" />
     <ProjectReference Include="../../../InnoEngine/src/foundation/core/Inno.Core.Diagnostics/Inno.Core.Diagnostics.csproj" />
     <ProjectReference Include="../../../InnoEngine/src/foundation/core/Inno.Core.Graphs/Inno.Core.Graphs.csproj" />
     <ProjectReference Include="../../../InnoEngine/src/foundation/core/Inno.Core.Identity/Inno.Core.Identity.csproj" />
@@ -70,12 +70,11 @@
     <ProjectReference Include="../../../InnoEngine/platforms/MacOSArm64/integrations/Inno.Integration.MacOSArm64.Bgfx/Inno.Integration.MacOSArm64.Bgfx.csproj" />
   </ItemGroup>
   <Target Name="CompileCanvasProjectScripts" BeforeTargets="ResolveAssemblyReferences" DependsOnTargets="ResolveProjectReferences">
-    <Error Condition="'$(CanvasToolsTarget)' == ''" Text="Canvas contract tests require an explicit CanvasToolsTarget matching the authoring tools host." />
     <MSBuild Projects="$(CanvasCompilerProject)" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
       <Output TaskParameter="TargetOutputs" ItemName="_CanvasCompiler" />
     </MSBuild>
     <Error Condition="'@(_CanvasCompiler->Count())' != '1'" Text="Canvas tests require exactly one evaluated build compiler output." />
-    <Exec Command="&quot;$(DotNetHost)&quot; &quot;@(_CanvasCompiler)&quot; scripts --engine-root &quot;$(CanvasEngineRoot)&quot; --tools-target &quot;$(CanvasToolsTarget)&quot; --project &quot;$(MSBuildProjectDirectory)/../..&quot; --output &quot;$(CanvasScriptOutput)&quot; --ide" />
+    <Exec Command="&quot;$(DotNetHost)&quot; &quot;@(_CanvasCompiler)&quot; scripts --engine-root &quot;$(CanvasEngineRoot)&quot; --project &quot;$(MSBuildProjectDirectory)/../..&quot; --output &quot;$(CanvasScriptOutput)&quot; --ide" />
   </Target>
   <Target Name="CollectCanvasProjectAssets" BeforeTargets="AssignTargetPaths" DependsOnTargets="CompileCanvasProjectScripts">
     <ItemGroup>

@@ -12,7 +12,7 @@ using InnoEngine.Rendering;
 using InnoEngine.Scene;
 using InnoEngine.UI;
 
-namespace Inno.Canvas;
+namespace Inno.Plugin.Canvas;
 
 /// <summary>
 /// Publishes transformed retained UI planes to any compatible rendering model.
@@ -367,9 +367,7 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
                 m_captured = true;
             Vector2 position = input.pointerInside || m_captured
                 ? localPosition : new Vector2(-10000f, -10000f);
-            ui.Update(context, new UIInputSnapshot(position, input.scrollDelta, input.modifiers,
-                input.keysPressed, input.keysReleased, input.buttonsPressed,
-                input.buttonsReleased, input.textInput));
+            ui.Update(context, new UIInputSnapshot(CreateSurfaceFrame(input.snapshot, position)));
             if (!isValid)
             {
                 Dispose();
@@ -412,16 +410,25 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
             {
                 bool useCurrentPointer = input.pointerInside || input.buttonsPressed.Count > 0
                     || input.buttonsReleased.Count > 0;
+                InputSnapshot merged = new(
+                    input.snapshot.frameIndex,
+                    keysPressed: pending.keysPressed.Concat(input.keysPressed).Distinct(),
+                    keysReleased: pending.keysReleased.Concat(input.keysReleased).Distinct(),
+                    mouseButtonsPressed: pending.buttonsPressed.Concat(input.buttonsPressed).Distinct(),
+                    mouseButtonsReleased: pending.buttonsReleased.Concat(input.buttonsReleased).Distinct(),
+                    mousePosition: useCurrentPointer ? input.snapshot.mousePosition : pending.snapshot.mousePosition,
+                    mouseDelta: pending.snapshot.mouseDelta + input.snapshot.mouseDelta,
+                    scrollDelta: pending.scrollDelta + input.scrollDelta,
+                    modifiers: input.modifiers,
+                    textInput: pending.textInput.Concat(input.textInput),
+                    changes: pending.snapshot.changes.Concat(input.snapshot.changes),
+                    composition: input.snapshot.composition ?? pending.snapshot.composition
+                );
                 m_routedInput = new RenderOutputInput(
                     useCurrentPointer ? input.pointerPosition : pending.pointerPosition,
                     useCurrentPointer ? input.pointerInside : pending.pointerInside,
-                    pending.scrollDelta + input.scrollDelta,
-                    input.modifiers,
-                    pending.keysPressed.Concat(input.keysPressed).Distinct().ToArray(),
-                    pending.keysReleased.Concat(input.keysReleased).Distinct().ToArray(),
-                    pending.buttonsPressed.Concat(input.buttonsPressed).Distinct().ToArray(),
-                    pending.buttonsReleased.Concat(input.buttonsReleased).Distinct().ToArray(),
-                    pending.textInput.Concat(input.textInput).ToArray());
+                    merged
+                );
                 if (useCurrentPointer)
                     m_routedPosition = localPosition;
             }
@@ -433,6 +440,31 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
             if (input.buttonsPressed.Count > 0)
                 m_captured = true;
         }
+
+        private static InputSnapshot CreateSurfaceFrame(
+            InputSnapshot source,
+            Vector2 position
+        ) {
+            // World canvases map pointers through a plane projection, so ordered pointer changes collapse to the projected surface point.
+            return new InputSnapshot(
+                source.frameIndex,
+                keysPressed: source.keysPressed,
+                keysReleased: source.keysReleased,
+                mouseButtonsPressed: source.mouseButtonsPressed,
+                mouseButtonsReleased: source.mouseButtonsReleased,
+                mousePosition: position,
+                scrollDelta: source.scrollDelta,
+                modifiers: source.modifiers,
+                textInput: source.textInput,
+                changes: source.changes.Select(change => IsPointerPositionChange(change.kind) ? change with { position = position } : change),
+                composition: source.composition
+            );
+        }
+
+        private static bool IsPointerPositionChange(InputChangeKind kind)
+            => kind is InputChangeKind.PointerMoved
+                or InputChangeKind.ButtonPressed
+                or InputChangeKind.ButtonReleased;
 
         private static bool HasRoutedInput(RenderOutputInput input)
             => input.pointerInside || input.buttonsPressed.Count > 0

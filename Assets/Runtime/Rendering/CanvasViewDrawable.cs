@@ -6,7 +6,7 @@ using InnoEngine.Mathematics;
 using InnoEngine.Rendering;
 using InnoEngine.UI;
 
-namespace Inno.Canvas;
+namespace Inno.Plugin.Canvas;
 
 internal sealed class CanvasViewDrawable : IViewDrawable, IDisposable
 {

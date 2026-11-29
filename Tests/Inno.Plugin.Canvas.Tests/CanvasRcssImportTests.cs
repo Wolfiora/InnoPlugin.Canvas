@@ -5,7 +5,7 @@ using Inno.Assets;
 using Inno.UI.Assets;
 using Xunit;
 
-namespace Inno.Canvas.Tests;
+namespace Inno.Plugin.Canvas.Tests;
 
 public sealed class CanvasRcssImportTests
 {

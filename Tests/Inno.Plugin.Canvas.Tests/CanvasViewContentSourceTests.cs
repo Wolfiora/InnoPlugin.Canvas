@@ -15,7 +15,7 @@ using Inno.UI;
 using Xunit;
 using Inno.Rendering.Runtime;
 
-namespace Inno.Canvas.Tests;
+namespace Inno.Plugin.Canvas.Tests;
 
 public sealed class CanvasViewContentSourceTests
 {
@@ -66,13 +66,11 @@ public sealed class CanvasViewContentSourceTests
         ViewContentItem item = Assert.Single(sink.items);
         Assert.Equal(800f, ui.lastOptions.width / ui.lastOptions.density, 2);
         Assert.Equal(450f, ui.lastOptions.height / ui.lastOptions.density, 2);
-        var pointer = new RenderOutputInput(new Vector2(500f, 300f), true, default,
-            Inno.Core.Input.KeyModifier.None, [], [], [], [], []);
+        var pointer = CreateInput(new Vector2(500f, 300f), true);
         Assert.True(item.pointerTarget!.TryHit(view, pointer, out Vector2 local));
         Assert.Equal(ui.lastOptions.width * 0.5f, local.x, 2);
         Assert.Equal(ui.lastOptions.height * 0.5f, local.y, 2);
-        Assert.False(item.pointerTarget.TryHit(view, new RenderOutputInput(new Vector2(0f, 0f), false,
-            default, Inno.Core.Input.KeyModifier.None, [], [], [], [], []), out _));
+        Assert.False(item.pointerTarget.TryHit(view, CreateInput(new Vector2(0f, 0f), false), out _));
         item.pointerTarget!.Advance(RenderOutputInput.empty, default, 1);
         source.CompleteFrame(1);
         Assert.True(canvas.isReady);
@@ -94,37 +92,51 @@ public sealed class CanvasViewContentSourceTests
         Assert.Single(second.items).pointerTarget!.Advance(RenderOutputInput.empty, default, 2);
         Assert.Equal(1, ui.updated);
 
-        var press = new RenderOutputInput(new Vector2(500f, 300f), true, default,
-            Inno.Core.Input.KeyModifier.None, [], [], [Inno.Core.Input.MouseButton.Left], [], []);
+        var press = CreateInput(
+            new Vector2(500f, 300f),
+            true,
+            buttonsPressed: [Inno.Core.Input.MouseButton.Left]
+        );
         Assert.Single(second.items).pointerTarget!.Advance(press, local, 2);
-        var secondViewKey = new RenderOutputInput(default, false, default,
-            Inno.Core.Input.KeyModifier.None, [Inno.Core.Input.KeyCode.B], [], [], [], ["b"]);
+        var secondViewKey = CreateInput(
+            default,
+            false,
+            keysPressed: [Inno.Core.Input.KeyCode.B],
+            textInput: ["b"]
+        );
         item.pointerTarget.Advance(secondViewKey, default, 2);
         Assert.Equal(1, ui.updated);
         Assert.True(item.pointerTarget.hasPointerCapture);
         source.CompleteFrame(2);
         Assert.Equal(2, ui.updated);
         Assert.Equal(local.x, ui.lastInput!.mousePosition.x, 2);
-        Assert.Single(ui.lastInput.buttonsPressed);
-        Assert.Single(ui.lastInput.keysPressed);
-        Assert.Equal("b", Assert.Single(ui.lastInput.textInput));
-        var releaseOutside = new RenderOutputInput(new Vector2(0f, 0f), false, default,
-            Inno.Core.Input.KeyModifier.None, [], [], [], [Inno.Core.Input.MouseButton.Left], []);
+        Assert.Single(ui.lastInput.snapshot.mouseButtonsPressed);
+        Assert.Single(ui.lastInput.snapshot.keysPressed);
+        Assert.Equal("b", Assert.Single(ui.lastInput.snapshot.textInput));
+        var releaseOutside = CreateInput(
+            new Vector2(0f, 0f),
+            false,
+            buttonsReleased: [Inno.Core.Input.MouseButton.Left]
+        );
         Assert.True(item.pointerTarget.TryHit(view, releaseOutside, out Vector2 capturedPosition));
         item.pointerTarget.Advance(releaseOutside, capturedPosition, 3);
         Assert.Equal(2, ui.updated);
         source.CompleteFrame(3);
         Assert.False(item.pointerTarget.hasPointerCapture);
         Assert.Equal(3, ui.updated);
-        Assert.Single(ui.lastInput!.buttonsReleased);
+        Assert.Single(ui.lastInput!.snapshot.mouseButtonsReleased);
         item.pointerTarget.SetKeyboardFocus(true);
         Assert.True(item.pointerTarget.hasKeyboardFocus);
-        var keyboard = new RenderOutputInput(default, false, default,
-            Inno.Core.Input.KeyModifier.None, [Inno.Core.Input.KeyCode.A], [], [], [], ["a"]);
+        var keyboard = CreateInput(
+            default,
+            false,
+            keysPressed: [Inno.Core.Input.KeyCode.A],
+            textInput: ["a"]
+        );
         item.pointerTarget.Advance(keyboard, default, 4);
         source.CompleteFrame(4);
         Assert.Equal(4, ui.updated);
-        Assert.Single(ui.lastInput!.keysPressed);
+        Assert.Single(ui.lastInput!.snapshot.keysPressed);
         Assert.Equal(-10000f, ui.lastInput.mousePosition.x);
 
         var replacementUi = new CapturingUi();
@@ -318,6 +330,25 @@ public sealed class CanvasViewContentSourceTests
             setting = Get<TSetting>(id);
             return true;
         }
+    }
+
+    private static RenderOutputInput CreateInput(
+        Vector2 position,
+        bool inside,
+        Inno.Core.Input.KeyCode[]? keysPressed = null,
+        Inno.Core.Input.MouseButton[]? buttonsPressed = null,
+        Inno.Core.Input.MouseButton[]? buttonsReleased = null,
+        string[]? textInput = null
+    ) {
+        var snapshot = new Inno.Input.InputSnapshot(
+            0,
+            keysPressed: keysPressed,
+            mouseButtonsPressed: buttonsPressed,
+            mouseButtonsReleased: buttonsReleased,
+            mousePosition: position,
+            textInput: textInput
+        );
+        return new RenderOutputInput(position, inside, snapshot);
     }
 
     private sealed class CapturingUi : IUIService

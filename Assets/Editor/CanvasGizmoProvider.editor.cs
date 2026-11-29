@@ -4,7 +4,7 @@ using InnoEngine.Mathematics;
 using InnoEngine.Scene;
 using InnoEngine.Settings;
 
-namespace Inno.Canvas;
+namespace Inno.Plugin.Canvas;
 
 /// <summary>
 /// Contributes selectable world Canvas icons and selected virtual-resolution bounds.

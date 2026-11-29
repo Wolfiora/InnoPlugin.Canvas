@@ -1,4 +1,4 @@
-# InnoEngine.Canvas
+# InnoPlugin.Canvas
 
 开发环境使用 `global.json` 声明的 .NET SDK 10.0.402、C# 14，以及支持 .NET 10 的 Rider 或 Visual Studio 2026。项目脚本与生成的 IDE 工程使用相同语言能力。
 
@@ -26,17 +26,17 @@ Canvas 的 RML 根默认填满独立的 `referenceWidth × referenceHeight` 布�
 ## 验证与导出
 
 ```bash
-dotnet test Tests/InnoEngine.Canvas.Tests/InnoEngine.Canvas.Tests.csproj -p:CanvasToolsTarget=windows-x64
+dotnet test Tests/Inno.Plugin.Canvas.Tests/Inno.Plugin.Canvas.Tests.csproj
 dotnet run \
   --project ../InnoEngine/entry/InnoEngine.Build -- \
-  plugin --tools-target windows-x64 --project . --output Builds/InnoEngine.Canvas.iplugin \
-  --display-name InnoEngine.Canvas
+  plugin --tools-target windows-x64 --project . --output Builds/canvas.iplugin \
+  --display-name InnoPlugin.Canvas
 ```
 
-macOS ARM64 测试使用 `-p:CanvasToolsTarget=macos-arm64`，导出使用 `--tools-target macos-arm64`。Shader 工具通过引擎发行的正式工具链准备并在测试期间持有读取 lease；不从第三方源码目录寻找预置可执行文件。原生 Metal 编译用例在其他系统明确报告为跳过，其余适用用例继续运行。
+macOS ARM64 导出使用 `--tools-target macos-arm64`。Shader 工具通过引擎发行的正式工具链准备并在测试期间持有读取 lease；不从第三方源码目录寻找预置可执行文件。原生 Metal 编译用例在其他系统明确报告为跳过，其余适用用例继续运行。
 
 测试工程通过引擎现有的源码输入声明指定 checkout，Shader fixture 复用 `Inno.Testing.Source` 读取该声明；SDK 的独立输出目录不会改变源码归属。
 
-需要在命令行同时验证脚本并生成 IDE 工程时，执行 `dotnet run --project ../InnoEngine/entry/InnoEngine.Build -- scripts --tools-target windows-x64 --project . --output Builds/Scripts --ide`；macOS 将工具目标改为 `macos-arm64`。
+需要在命令行同时验证脚本并生成 IDE 工程时，执行 `dotnet run --project ../InnoEngine/entry/InnoEngine.Build -- scripts --project . --output Builds/Scripts --ide`。
 
 构建目录、`Library/`、`Logs/` 和根目录生成的 IDE 工程都是派生文件。具体模块边界见 [架构文档](docs/ARCHITECTURE.md)。

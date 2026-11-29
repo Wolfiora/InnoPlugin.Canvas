@@ -5,7 +5,7 @@ using InnoEditor.Rendering;
 using InnoEditor.Shaders;
 using InnoEngine.Rendering;
 
-namespace Inno.Canvas;
+namespace Inno.Plugin.Canvas;
 
 /// <summary>
 /// Previews the Canvas material contract on an isolated textured UI quad.

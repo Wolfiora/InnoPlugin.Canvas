@@ -4,7 +4,7 @@ using InnoEngine.Reflection;
 using InnoEngine.Serialization;
 using InnoEngine.Settings;
 
-namespace Inno.Canvas;
+namespace Inno.Plugin.Canvas;
 
 /// <summary>
 /// Defines the document density of one Canvas world unit.

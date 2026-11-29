@@ -1,6 +1,6 @@
 using InnoEngine.Rendering;
 
-namespace Inno.Canvas;
+namespace Inno.Plugin.Canvas;
 
 /// <summary>
 /// Publishes the stable protocols owned by the Canvas rendering plugin.

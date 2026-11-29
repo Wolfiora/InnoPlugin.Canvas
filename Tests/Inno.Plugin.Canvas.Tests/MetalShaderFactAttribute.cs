@@ -1,7 +1,7 @@
 using System;
 using Xunit;
 
-namespace Inno.Canvas.Tests;
+namespace Inno.Plugin.Canvas.Tests;
 
 /// <summary>
 /// Runs a shader compiler check only where the required native Metal toolchain is available.

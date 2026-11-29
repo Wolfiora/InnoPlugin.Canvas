@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using InnoEngine.UI;
 
-namespace Inno.Canvas;
+namespace Inno.Plugin.Canvas;
 
 internal sealed class CanvasRenderState
 {

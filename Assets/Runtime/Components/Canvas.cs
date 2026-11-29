@@ -7,7 +7,7 @@ using InnoEngine.Serialization;
 using InnoEngine.UI;
 using UiApi = InnoEngine.UI.UI;
 
-namespace Inno.Canvas;
+namespace Inno.Plugin.Canvas;
 
 /// <summary>
 /// Declares a retained UI document on this object's transformed world plane.

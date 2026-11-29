@@ -18,7 +18,7 @@ using Inno.Testing.Source;
 using Xunit;
 using Inno.Rendering.Assets.Authoring;
 
-namespace Inno.Canvas.Tests;
+namespace Inno.Plugin.Canvas.Tests;
 
 public sealed class CanvasAuthoringTests
 {

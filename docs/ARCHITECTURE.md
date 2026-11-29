@@ -14,8 +14,8 @@ Inno.Rendering                  中立契约
 Inno.Rendering.Runtime          插件代际、帧协调、资源退休
 Editor / Player                 声明输出 Session
 
-Inno.Rendering2D                Camera2D、相机栈、2D 排序与后处理
-Inno.Canvas                     RML、字体、世界画布、UI 绘制与事件
+Inno.Plugin.Rendering2D         Camera2D、相机栈、2D 排序与后处理
+Inno.Plugin.Canvas              RML、字体、世界画布、UI 绘制与事件
 ```
 
 插件只通过引擎契约交互，不互相引用。Camera 是渲染模型的类型，不在 Core。Canvas 没有 GameView provider 或独立的 backbuffer 请求；没有可用模型时画面为空并产生诊断。多个模型都接受一个输出时，`RenderOutputRoute` 逐层指定模型及独占的世界内容源；各层独立绘制，再按预乘 Alpha 合成，不按插件加载顺序叠加。

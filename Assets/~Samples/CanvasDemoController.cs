@@ -4,7 +4,7 @@ using InnoEngine.Serialization;
 using InnoEngine.UI;
 using System;
 
-namespace Inno.Canvas.Samples;
+namespace Inno.Plugin.Canvas.Samples;
 
 /// <summary>
 /// Demonstrates button events, HUD text changes, and an RCSS fade.

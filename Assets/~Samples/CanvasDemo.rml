@@ -1,6 +1,6 @@
 <rml>
   <head>
-    <title>InnoEngine.Canvas Sample</title>
+    <title>InnoPlugin.Canvas Sample</title>
     <style>
       @font-face { font-family: Interface; src: url(Fonts/LatoLatin-Regular.ttf); font-weight: 400; }
       @font-face { font-family: Interface; src: url(Fonts/LatoLatin-Bold.ttf); font-weight: 700; }
