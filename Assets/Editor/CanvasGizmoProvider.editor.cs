@@ -12,7 +12,7 @@ namespace Inno.Plugin.Canvas;
 [EditorGizmoProviderExtension("inno.canvas.scene-gizmos")]
 public sealed class CanvasGizmoProvider : EditorGizmoProvider
 {
-    /// <inheritdoc />
+    /// <inheritdoc/>
     public override void Collect(
         EditorGizmoContext context,
         IEditorGizmoSink sink
@@ -24,16 +24,22 @@ public sealed class CanvasGizmoProvider : EditorGizmoProvider
         foreach (GameScene scene in context.content.GetValues<GameScene>())
         {
             if (scene.isDestroyed)
+            {
                 continue;
+            }
             foreach (GameObject owner in scene.GetObjects())
             {
-                if (!owner.activeInHierarchy ||
-                    !owner.TryGetComponent(out Canvas? canvas) ||
-                    canvas is not { isActiveAndEnabled: true })
+                if (!owner.activeInHierarchy
+                    || !owner.TryGetComponent(out Canvas? canvas)
+                    || canvas is not { isActiveAndEnabled: true }
+                ) {
                     continue;
+                }
                 sink.Icon(owner.identity, owner.transform.worldPosition, "canvas");
                 if (owner.identity.runtimeIdentity != context.selected)
+                {
                     continue;
+                }
                 float halfWidth = canvas.referenceWidth / pixelsPerUnit * 0.5f;
                 float halfHeight = canvas.referenceHeight / pixelsPerUnit * 0.5f;
                 Vector3[] corners =
@@ -44,7 +50,9 @@ public sealed class CanvasGizmoProvider : EditorGizmoProvider
                     owner.transform.TransformPoint(new Vector3(-halfWidth, halfHeight, 0f))
                 ];
                 for (int index = 0; index < corners.Length; index++)
+                {
                     sink.Line(corners[index], corners[(index + 1) % corners.Length]);
+                }
             }
         }
     }

@@ -16,13 +16,21 @@ internal sealed class CanvasRenderState
     {
         ArgumentNullException.ThrowIfNull(frame);
         foreach (UIMeshHandle mesh in frame.releasedMeshes)
+        {
             m_meshes.Remove(mesh.value);
+        }
         foreach (UIMeshUpdate update in frame.meshUpdates)
+        {
             m_meshes[update.mesh.value] = update;
+        }
         foreach (UITextureHandle texture in frame.releasedTextures)
+        {
             m_textures.Remove(texture.value);
+        }
         foreach (UITextureUpdate update in frame.textureUpdates)
+        {
             m_textures[update.texture.value] = update;
+        }
     }
 
     internal void Clear()

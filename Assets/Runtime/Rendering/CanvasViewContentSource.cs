@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-
-using AssetsApi = InnoEngine.Assets.Assets;
 using InnoEngine.Core;
+using InnoEngine.Input;
 using InnoEngine.Logging;
 using InnoEngine.Mathematics;
-using InnoEngine.Input;
-using InnoEngine.Settings;
 using InnoEngine.Rendering;
 using InnoEngine.Scene;
+using InnoEngine.Settings;
 using InnoEngine.UI;
+
+using AssetsApi = InnoEngine.Assets.Assets;
 
 namespace Inno.Plugin.Canvas;
 
@@ -20,15 +20,15 @@ namespace Inno.Plugin.Canvas;
 [ViewContentSourceExtension("inno.canvas.world-content")]
 public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFrameSource
 {
-    private const int C_MAX_CONTEXT_EDGE = 4096;
-    private const float C_LAYOUT_EPSILON = 0.001f;
+    private const int MAX_CONTEXT_EDGE = 4096;
+    private const float LAYOUT_EPSILON = 0.001f;
     private readonly Dictionary<RuntimeIdentity, CanvasState> m_states = [];
     private readonly HashSet<RuntimeIdentity> m_invalidSizes = [];
     private readonly HashSet<RuntimeIdentity> m_missingDocuments = [];
     private readonly List<RuntimeIdentity> m_retiredStates = [];
     private bool m_disposed;
 
-    /// <inheritdoc />
+    /// <inheritdoc/>
     public void Collect(
         ViewContentContext context,
         IViewContentSink sink
@@ -36,8 +36,7 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
         ObjectDisposedException.ThrowIf(m_disposed, this);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(sink);
-        foreach (RuntimeIdentity key in m_states.Keys.Where(key =>
-                     !m_states[key].isValid).ToArray())
+        foreach (RuntimeIdentity key in m_states.Keys.Where(key => !m_states[key].isValid).ToArray())
         {
             m_states[key].Dispose();
             m_states.Remove(key);
@@ -47,20 +46,28 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
         foreach (GameScene scene in context.content.GetValues<GameScene>())
         {
             if (scene.isDestroyed)
+            {
                 continue;
+            }
             foreach (GameObject owner in scene.GetObjects())
             {
                 if (!owner.TryGetComponent(out Canvas? canvas)
                     || canvas is null
-                    || !canvas.isActiveAndEnabled)
+                    || !canvas.isActiveAndEnabled
+                ) {
                     continue;
+                }
                 if (canvas.identity.runtimeIdentity is not RuntimeIdentity id)
+                {
                     continue;
+                }
                 if (canvas.document is not { isMissing: false, source: not null })
                 {
                     RemoveState(id);
                     if (m_missingDocuments.Add(id))
+                    {
                         Log.Warn(typeof(CanvasViewContentSource), $"Canvas '{owner.name}' has no usable RML document.");
+                    }
                     continue;
                 }
                 m_missingDocuments.Remove(id);
@@ -69,39 +76,54 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
                 Matrix transform = owner.transform.localToWorldMatrix * Matrix.CreateScale(
                     canvas.referenceWidth / pixelsPerUnit,
                     canvas.referenceHeight / pixelsPerUnit,
-                    1f);
+                    1f
+                );
                 if (!TryDescribe(canvas, context.views, transform, out CanvasLayout layout))
                 {
                     RemoveState(id);
                     if (m_invalidSizes.Add(id))
-                        Log.Warn(typeof(CanvasViewContentSource), $"Canvas '{owner.name}' has an invalid world size; each layout edge must be between 1 and {C_MAX_CONTEXT_EDGE} logical pixels.");
+                    {
+                        Log.Warn(
+                            typeof(CanvasViewContentSource),
+                            $"Canvas '{owner.name}' has an invalid world size; each layout edge must be between 1 and {MAX_CONTEXT_EDGE} logical pixels."
+                        );
+                    }
                     continue;
                 }
                 m_invalidSizes.Remove(id);
                 CanvasState state = GetOrCreate(canvas, layout);
                 state.planeTransform = transform;
-                sink.Submit(new ViewContentItem(
-                    owner.identity,
-                    transform,
-                    new Vector3(-0.5f, -0.5f, 0f),
-                    new Vector3(0.5f, 0.5f, 0f),
-                    state.drawable,
-                    state));
+                sink.Submit(
+                    new ViewContentItem(
+                        owner.identity,
+                        transform,
+                        new Vector3(-0.5f, -0.5f, 0f),
+                        new Vector3(0.5f, 0.5f, 0f),
+                        state.drawable,
+                        state
+                    )
+                );
             }
         }
     }
 
-    /// <inheritdoc />
+    /// <inheritdoc/>
     public void CompleteFrame(ulong frameIndex)
     {
         ObjectDisposedException.ThrowIf(m_disposed, this);
         try
         {
             foreach ((RuntimeIdentity id, CanvasState state) in m_states)
+            {
                 if (!state.CompleteFrame(frameIndex))
+                {
                     m_retiredStates.Add(id);
+                }
+            }
             foreach (RuntimeIdentity id in m_retiredStates)
+            {
                 RemoveState(id);
+            }
         }
         finally
         {
@@ -109,13 +131,17 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
         }
     }
 
-    /// <inheritdoc />
+    /// <inheritdoc/>
     public void Dispose()
     {
         if (m_disposed)
+        {
             return;
+        }
         foreach (CanvasState state in m_states.Values)
+        {
             state.Dispose();
+        }
         m_states.Clear();
         m_invalidSizes.Clear();
         m_missingDocuments.Clear();
@@ -126,7 +152,9 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
     private void RemoveState(RuntimeIdentity id)
     {
         if (!m_states.Remove(id, out CanvasState? state))
+        {
             return;
+        }
         state.Dispose();
     }
 
@@ -135,35 +163,49 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
         CanvasLayout layout
     ) {
         RuntimeIdentity id = canvas.identity.runtimeIdentity
-            ?? throw new InvalidOperationException("Canvas has no live runtime identity.");
-        if (m_states.TryGetValue(id, out CanvasState? existing) &&
-            existing.MatchesOwner(canvas) &&
-            existing.layout.density > layout.density &&
-            existing.layout.logicalWidth == layout.logicalWidth &&
-            existing.layout.logicalHeight == layout.logicalHeight)
+                             ?? throw new InvalidOperationException("Canvas has no live runtime identity.");
+        if (m_states.TryGetValue(id, out CanvasState? existing)
+            && existing.MatchesOwner(canvas)
+            && existing.layout.density > layout.density
+            && existing.layout.logicalWidth == layout.logicalWidth
+            && existing.layout.logicalHeight == layout.logicalHeight
+        ) {
             layout = existing.layout;
-        (IUIService ui, UIContextHandle handle, UIDocumentHandle document) =
-            canvas.EnsureDocument(layout.width, layout.height, layout.density);
+        }
+        (IUIService ui, UIContextHandle handle, UIDocumentHandle document) = canvas.EnsureDocument(
+            layout.width,
+            layout.height,
+            layout.density
+        );
         if (m_states.TryGetValue(id, out CanvasState? state))
         {
             if (state.MatchesOwner(canvas)
                 && ReferenceEquals(state.ui, ui)
-                && state.documentId == canvas.document!.identity.persistentID
+                && state.documentID == canvas.document!.identity.persistentID
                 && state.documentVersion == canvas.document.contentVersion
-                && state.context == handle)
-            {
+                && state.context == handle
+            ) {
                 state.layout = layout;
                 return state;
             }
             state.Dispose();
             m_states.Remove(id);
         }
-        MaterialAsset? material = AssetsApi.Load<MaterialAsset>(AssetsApi.LocalPath(CanvasIds.defaultMaterialPath));
+        MaterialAsset? material = AssetsApi.Load<MaterialAsset>(AssetsApi.LocalPath(CanvasIDs.DEFAULT_MATERIAL_PATH));
         if (material is null || material.isMissing)
+        {
             throw new InvalidOperationException("The source-local Canvas material is unavailable.");
-        state = new CanvasState(canvas.identity, ui, handle, document, layout,
+        }
+        state = new CanvasState(
+            canvas.identity,
+            ui,
+            handle,
+            document,
+            layout,
             new CanvasViewDrawable($"inno.canvas.{id}", material, canvas.renderState),
-            canvas.document!.identity.persistentID, canvas.document.contentVersion);
+            canvas.document!.identity.persistentID,
+            canvas.document.contentVersion
+        );
         m_states.Add(id, state);
         return state;
     }
@@ -180,31 +222,39 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
         float logicalHeight = canvas.referenceHeight;
         if (!float.IsFinite(logicalWidth) || !float.IsFinite(logicalHeight)
             || logicalWidth < 1f || logicalHeight < 1f
-            || logicalWidth > C_MAX_CONTEXT_EDGE || logicalHeight > C_MAX_CONTEXT_EDGE
+            || logicalWidth > MAX_CONTEXT_EDGE || logicalHeight > MAX_CONTEXT_EDGE
             || !float.IsFinite(worldWidth) || !float.IsFinite(worldHeight)
-            || worldWidth <= 0.000001f || worldHeight <= 0.000001f)
-        {
+            || worldWidth <= 0.000001f || worldHeight <= 0.000001f
+        ) {
             layout = default;
             return false;
         }
         float density = 1f;
         foreach (RenderView view in views)
         {
-            float projectedWidth = ProjectedLength(view, transform, new Vector3(-0.5f, 0f, 0f),
-                new Vector3(0.5f, 0f, 0f));
-            float projectedHeight = ProjectedLength(view, transform, new Vector3(0f, -0.5f, 0f),
-                new Vector3(0f, 0.5f, 0f));
-            density = MathF.Max(density,
-                MathF.Max(projectedWidth / logicalWidth, projectedHeight / logicalHeight));
+            float projectedWidth = ProjectedLength(
+                view,
+                transform,
+                new Vector3(-0.5f, 0f, 0f),
+                new Vector3(0.5f, 0f, 0f)
+            );
+            float projectedHeight = ProjectedLength(
+                view,
+                transform,
+                new Vector3(0f, -0.5f, 0f),
+                new Vector3(0f, 0.5f, 0f)
+            );
+            density = MathF.Max(density, MathF.Max(projectedWidth / logicalWidth, projectedHeight / logicalHeight));
         }
-        density = MathF.Ceiling(MathF.Min(8f, density) * 4f - C_LAYOUT_EPSILON) * 0.25f;
-        density = MathF.Min(density, MathF.Min(C_MAX_CONTEXT_EDGE / logicalWidth, C_MAX_CONTEXT_EDGE / logicalHeight));
+        density = MathF.Ceiling(MathF.Min(8f, density) * 4f - LAYOUT_EPSILON) * 0.25f;
+        density = MathF.Min(density, MathF.Min(MAX_CONTEXT_EDGE / logicalWidth, MAX_CONTEXT_EDGE / logicalHeight));
         layout = new CanvasLayout(
-            Math.Clamp((int)MathF.Ceiling(logicalWidth - C_LAYOUT_EPSILON), 1, C_MAX_CONTEXT_EDGE),
-            Math.Clamp((int)MathF.Ceiling(logicalHeight - C_LAYOUT_EPSILON), 1, C_MAX_CONTEXT_EDGE),
-            Math.Clamp((int)MathF.Ceiling(logicalWidth * density - C_LAYOUT_EPSILON), 1, C_MAX_CONTEXT_EDGE),
-            Math.Clamp((int)MathF.Ceiling(logicalHeight * density - C_LAYOUT_EPSILON), 1, C_MAX_CONTEXT_EDGE),
-            density);
+            Math.Clamp((int)MathF.Ceiling(logicalWidth - LAYOUT_EPSILON), 1, MAX_CONTEXT_EDGE),
+            Math.Clamp((int)MathF.Ceiling(logicalHeight - LAYOUT_EPSILON), 1, MAX_CONTEXT_EDGE),
+            Math.Clamp((int)MathF.Ceiling(logicalWidth * density - LAYOUT_EPSILON), 1, MAX_CONTEXT_EDGE),
+            Math.Clamp((int)MathF.Ceiling(logicalHeight * density - LAYOUT_EPSILON), 1, MAX_CONTEXT_EDGE),
+            density
+        );
         return true;
     }
 
@@ -218,7 +268,9 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
         Vector4 a = Vector4.Transform(new Vector4(start.x, start.y, start.z, 1f), clip);
         Vector4 b = Vector4.Transform(new Vector4(end.x, end.y, end.z, 1f), clip);
         if (MathF.Abs(a.w) < 0.000001f || MathF.Abs(b.w) < 0.000001f)
+        {
             return 0f;
+        }
         float dx = (b.x / b.w - a.x / a.w) * view.viewport.width * 0.5f;
         float dy = (b.y / b.w - a.y / a.w) * view.viewport.height * 0.5f;
         return MathF.Sqrt(dx * dx + dy * dy);
@@ -239,7 +291,7 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
         UIDocumentHandle document,
         CanvasLayout layout,
         CanvasViewDrawable drawable,
-        Guid documentId,
+        Guid documentID,
         long documentVersion
     ) : IViewPointerTarget, IDisposable
     {
@@ -250,20 +302,6 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
         private RenderOutputInput? m_routedInput;
         private Vector2 m_routedPosition;
         private ulong m_routedFrame = ulong.MaxValue;
-
-        internal IUIService ui { get; } = ui;
-        internal UIContextHandle context { get; } = context;
-        internal UIDocumentHandle document { get; } = document;
-        internal CanvasViewDrawable drawable { get; } = drawable;
-        internal Guid documentId { get; } = documentId;
-        internal long documentVersion { get; } = documentVersion;
-        internal CanvasLayout layout { get; set; } = layout;
-        internal Matrix planeTransform { get; set; }
-        internal ulong frameIndex { get; set; } = ulong.MaxValue;
-
-        internal bool isValid => ResolveOwner() is not null;
-
-        internal bool MatchesOwner(Canvas canvas) => ReferenceEquals(ResolveOwner(), canvas);
 
         public bool hasPointerCapture => isValid && m_captured;
         public bool hasKeyboardFocus => isValid && m_keyboardFocused;
@@ -282,7 +320,9 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
                 return false;
             }
             if (!input.pointerInside && !m_captured)
+            {
                 return false;
+            }
             Matrix localToWorld = planeTransform;
             Vector3 center = Vector3.Transform(Vector3.ZERO, localToWorld);
             Vector3 axisX = Vector3.TransformNormal(Vector3.RIGHT, localToWorld);
@@ -293,33 +333,42 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
             float yy = Vector3.Dot(axisY, axisY);
             float determinant = xx * yy - xy * xy;
             if (determinant <= 0.00000001f)
+            {
                 return false;
+            }
             Matrix inverse = Matrix.Invert(view.projectionMatrix * view.viewMatrix);
             float x = input.pointerPosition.x / view.viewport.width * 2f - 1f;
             float y = 1f - input.pointerPosition.y / view.viewport.height * 2f;
             Vector4 near = Vector4.Transform(new Vector4(x, y, -1f, 1f), inverse);
             Vector4 far = Vector4.Transform(new Vector4(x, y, 1f, 1f), inverse);
             if (MathF.Abs(near.w) < 0.000001f || MathF.Abs(far.w) < 0.000001f)
+            {
                 return false;
-            Vector3 rayStart = new(near.x / near.w, near.y / near.w, near.z / near.w);
-            Vector3 rayEnd = new(far.x / far.w, far.y / far.w, far.z / far.w);
+            }
+            var rayStart = new Vector3(near.x / near.w, near.y / near.w, near.z / near.w);
+            var rayEnd = new Vector3(far.x / far.w, far.y / far.w, far.z / far.w);
             Vector3 ray = rayEnd - rayStart;
             float denominator = Vector3.Dot(ray, normal);
             if (MathF.Abs(denominator) < 0.000001f)
+            {
                 return false;
+            }
             float t = Vector3.Dot(center - rayStart, normal) / denominator;
             if ((t < 0f || t > 1f) && !m_captured)
+            {
                 return false;
+            }
             Vector3 point = rayStart + ray * t - center;
             float projectedX = Vector3.Dot(point, axisX);
             float projectedY = Vector3.Dot(point, axisY);
             float localX = (projectedX * yy - projectedY * xy) / determinant;
             float localY = (projectedY * xx - projectedX * xy) / determinant;
             if ((localX < -0.5f || localX > 0.5f || localY < -0.5f || localY > 0.5f)
-                && !m_captured)
+                && !m_captured
+            ) {
                 return false;
-            localPosition = new Vector2((localX + 0.5f) * layout.width,
-                (0.5f - localY) * layout.height);
+            }
+            localPosition = new Vector2((localX + 0.5f) * layout.width, (0.5f - localY) * layout.height);
             return m_captured || ui.HasElementAtPoint(context, localPosition);
         }
 
@@ -346,8 +395,37 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
                 m_routedInput = null;
             }
             if (HasRoutedInput(input))
+            {
                 Merge(input, localPosition);
+            }
         }
+
+        public void Dispose()
+        {
+            if (m_disposed)
+            {
+                return;
+            }
+            m_disposed = true;
+            m_captured = false;
+            m_keyboardFocused = false;
+            m_routedInput = null;
+            drawable.Dispose();
+        }
+
+        internal IUIService ui { get; } = ui;
+        internal UIContextHandle context { get; } = context;
+        internal UIDocumentHandle document { get; } = document;
+        internal CanvasViewDrawable drawable { get; } = drawable;
+        internal Guid documentID { get; } = documentID;
+        internal long documentVersion { get; } = documentVersion;
+        internal CanvasLayout layout { get; set; } = layout;
+        internal Matrix planeTransform { get; set; }
+        internal ulong frameIndex { get; set; } = ulong.MaxValue;
+
+        internal bool isValid => ResolveOwner() is not null;
+
+        internal bool MatchesOwner(Canvas canvas) => ReferenceEquals(ResolveOwner(), canvas);
 
         internal bool CompleteFrame(ulong frameIndex)
         {
@@ -357,16 +435,21 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
                 return false;
             }
             if (this.frameIndex == frameIndex)
+            {
                 return true;
+            }
             this.frameIndex = frameIndex;
             RenderOutputInput input = m_routedFrame == frameIndex
-                ? m_routedInput ?? RenderOutputInput.empty
-                : RenderOutputInput.empty;
+                                      ? m_routedInput ?? RenderOutputInput.empty
+                                      : RenderOutputInput.empty;
             Vector2 localPosition = m_routedFrame == frameIndex ? m_routedPosition : default;
             if (input.buttonsPressed.Count > 0)
+            {
                 m_captured = true;
+            }
             Vector2 position = input.pointerInside || m_captured
-                ? localPosition : new Vector2(-10000f, -10000f);
+                               ? localPosition
+                               : new Vector2(-10000f, -10000f);
             ui.Update(context, new UIInputSnapshot(CreateSurfaceFrame(input.snapshot, position)));
             if (!isValid)
             {
@@ -388,7 +471,9 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
             }
             drawable.Update(rendered, layout.width, layout.height, planeTransform);
             if (input.buttonsReleased.Count > 0)
+            {
                 m_captured = false;
+            }
             m_routedInput = null;
             owner.PublishEvents(events);
             return true;
@@ -397,7 +482,9 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
         private Canvas? ResolveOwner()
         {
             if (m_disposed)
+            {
                 return null;
+            }
             Canvas? owner = m_ownerIdentity.Resolve<Canvas>();
             return owner is not null && owner.IsCurrentDocument(ui, context, document) ? owner : null;
         }
@@ -409,8 +496,8 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
             if (m_routedInput is RenderOutputInput pending)
             {
                 bool useCurrentPointer = input.pointerInside || input.buttonsPressed.Count > 0
-                    || input.buttonsReleased.Count > 0;
-                InputSnapshot merged = new(
+                                         || input.buttonsReleased.Count > 0;
+                var merged = new InputSnapshot(
                     input.snapshot.frameIndex,
                     keysPressed: pending.keysPressed.Concat(input.keysPressed).Distinct(),
                     keysReleased: pending.keysReleased.Concat(input.keysReleased).Distinct(),
@@ -430,7 +517,9 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
                     merged
                 );
                 if (useCurrentPointer)
+                {
                     m_routedPosition = localPosition;
+                }
             }
             else
             {
@@ -438,7 +527,9 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
                 m_routedPosition = localPosition;
             }
             if (input.buttonsPressed.Count > 0)
+            {
                 m_captured = true;
+            }
         }
 
         private static InputSnapshot CreateSurfaceFrame(
@@ -456,31 +547,22 @@ public sealed class CanvasViewContentSource : IViewContentSource, IViewContentFr
                 scrollDelta: source.scrollDelta,
                 modifiers: source.modifiers,
                 textInput: source.textInput,
-                changes: source.changes.Select(change => IsPointerPositionChange(change.kind) ? change with { position = position } : change),
+                changes: source.changes.Select(
+                    change => IsPointerPositionChange(change.kind) ? change with { position = position } : change
+                ),
                 composition: source.composition
             );
         }
 
         private static bool IsPointerPositionChange(InputChangeKind kind)
             => kind is InputChangeKind.PointerMoved
-                or InputChangeKind.ButtonPressed
-                or InputChangeKind.ButtonReleased;
+               or InputChangeKind.ButtonPressed
+               or InputChangeKind.ButtonReleased;
 
         private static bool HasRoutedInput(RenderOutputInput input)
             => input.pointerInside || input.buttonsPressed.Count > 0
-                || input.buttonsReleased.Count > 0 || input.keysPressed.Count > 0
-                || input.keysReleased.Count > 0 || input.textInput.Count > 0
-                || input.scrollDelta.x != 0f || input.scrollDelta.y != 0f;
-
-        public void Dispose()
-        {
-            if (m_disposed)
-                return;
-            m_disposed = true;
-            m_captured = false;
-            m_keyboardFocused = false;
-            m_routedInput = null;
-            drawable.Dispose();
-        }
+               || input.buttonsReleased.Count > 0 || input.keysPressed.Count > 0
+               || input.keysReleased.Count > 0 || input.textInput.Count > 0
+               || input.scrollDelta.x != 0f || input.scrollDelta.y != 0f;
     }
 }

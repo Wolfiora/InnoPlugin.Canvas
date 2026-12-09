@@ -14,6 +14,8 @@ public sealed class MetalShaderFactAttribute : FactAttribute
     public MetalShaderFactAttribute()
     {
         if (!OperatingSystem.IsMacOS())
+        {
             Skip = "Requires the native macOS Metal shader toolchain.";
+        }
     }
 }

@@ -1,12 +1,12 @@
 using System;
 using System.Linq;
-
+using InnoEditor.Rendering.Assets;
+using InnoEditor.Rendering.Shaders;
 using InnoEngine.Assets;
 using InnoEngine.Graphs;
 using InnoEngine.Rendering;
 using InnoEngine.Serialization;
-using InnoEditor.Rendering.Assets;
-using InnoEditor.Rendering.Shaders;
+
 using AssetsApi = InnoEngine.Assets.Assets;
 
 namespace Inno.Plugin.Canvas;
@@ -14,20 +14,20 @@ namespace Inno.Plugin.Canvas;
 /// <summary>
 /// Creates the complete premultiplied Canvas material shader from source-local stage functions.
 /// </summary>
-[ShaderGraphTemplate(CanvasIds.shaderTemplate, "Canvas / Premultiplied UI")]
+[ShaderGraphTemplate(CanvasIDs.SHADER_TEMPLATE, "Canvas / Premultiplied UI")]
 public sealed class CanvasShaderTemplate : ShaderGraphTemplate
 {
-    private const string C_VERTEX_PATH = "Shaders/CanvasVertex.ishadersource";
-    private const string C_FRAGMENT_PATH = "Shaders/CanvasFragment.ishadersource";
+    private const string VERTEX_PATH = "Shaders/CanvasVertex.ishadersource";
+    private const string FRAGMENT_PATH = "Shaders/CanvasFragment.ishadersource";
 
-    /// <inheritdoc />
+    /// <inheritdoc/>
     public override GraphDocument Create(
         SerializationRegistry serialization,
         SerializationContext context
     ) {
         ArgumentNullException.ThrowIfNull(serialization);
-        ShaderFunctionAsset vertex = AssetsApi.Load<ShaderFunctionAsset>(AssetsApi.LocalPath(C_VERTEX_PATH));
-        ShaderFunctionAsset fragment = AssetsApi.Load<ShaderFunctionAsset>(AssetsApi.LocalPath(C_FRAGMENT_PATH));
+        ShaderFunctionAsset vertex = AssetsApi.Load<ShaderFunctionAsset>(AssetsApi.LocalPath(VERTEX_PATH));
+        ShaderFunctionAsset fragment = AssetsApi.Load<ShaderFunctionAsset>(AssetsApi.LocalPath(FRAGMENT_PATH));
         return Create(vertex, fragment, serialization, context);
     }
 
@@ -69,7 +69,8 @@ public sealed class CanvasShaderTemplate : ShaderGraphTemplate
                 depthWrite = false,
                 blend = RenderBlendState.premultiplied,
                 colorWriteMask = 15
-            });
+            }
+        );
         var definition = new ShaderDefinition(
             "Canvas",
             [
@@ -79,7 +80,8 @@ public sealed class CanvasShaderTemplate : ShaderGraphTemplate
                     ShaderPropertyType.Texture2D,
                     ShaderStage.Fragment,
                     default,
-                    bindingOwner: ShaderPropertyBindingOwner.RenderPass)
+                    bindingOwner: ShaderPropertyBindingOwner.RenderPass
+                )
             ],
             [],
             [pass],
@@ -87,9 +89,11 @@ public sealed class CanvasShaderTemplate : ShaderGraphTemplate
             [
                 new ShaderTechniqueDefinition(
                     new ShaderTechniqueID("default"),
-                    CanvasIds.materialContract,
-                    [new ShaderTechniquePass(CanvasIds.premultipliedRole, pass.name)])
-            ]);
+                    CanvasIDs.materialContract,
+                    [new ShaderTechniquePass(CanvasIDs.premultipliedRole, pass.name)]
+                )
+            ]
+        );
         GraphDocument graph = ShaderGraphDocument.Create(definition, serialization, context);
 
         GraphNodeRecord vertexOutput = StageOutput(
@@ -115,12 +119,33 @@ public sealed class CanvasShaderTemplate : ShaderGraphTemplate
                     semantic = "color",
                     location = 0
                 }
-            ]);
+            ]
+        );
         GraphNodeRecord vertexCall = Source("Vertex.function", ShaderStage.Vertex, vertex, vertexOutput);
-        Connect(Input("Vertex.a_position", "float2", ShaderStage.Vertex, ShaderIrInputKind.VertexAttribute, "position"), "value", vertexCall, "input.a_position");
-        Connect(Input("Vertex.a_texcoord0", "float2", ShaderStage.Vertex, ShaderIrInputKind.VertexAttribute, "texcoord", 0), "value", vertexCall, "input.a_texcoord0");
-        Connect(Input("Vertex.a_color0", "float4", ShaderStage.Vertex, ShaderIrInputKind.VertexAttribute, "color", 0), "value", vertexCall, "input.a_color0");
-        Connect(Input("Vertex.viewProjection", "float4x4", ShaderStage.Vertex, ShaderIrInputKind.Builtin, "view-projection"), "value", vertexCall, "input.viewProjection");
+        Connect(
+            Input("Vertex.a_position", "float2", ShaderStage.Vertex, ShaderIrInputKind.VertexAttribute, "position"),
+            "value",
+            vertexCall,
+            "input.a_position"
+        );
+        Connect(
+            Input("Vertex.a_texcoord0", "float2", ShaderStage.Vertex, ShaderIrInputKind.VertexAttribute, "texcoord", 0),
+            "value",
+            vertexCall,
+            "input.a_texcoord0"
+        );
+        Connect(
+            Input("Vertex.a_color0", "float4", ShaderStage.Vertex, ShaderIrInputKind.VertexAttribute, "color", 0),
+            "value",
+            vertexCall,
+            "input.a_color0"
+        );
+        Connect(
+            Input("Vertex.viewProjection", "float4x4", ShaderStage.Vertex, ShaderIrInputKind.Builtin, "view-projection"),
+            "value",
+            vertexCall,
+            "input.viewProjection"
+        );
         Connect(vertexCall, "output.position", vertexOutput, "position");
         Connect(vertexCall, "output.uv", vertexOutput, "uv");
         Connect(vertexCall, "output.color", vertexOutput, "color");
@@ -128,27 +153,38 @@ public sealed class CanvasShaderTemplate : ShaderGraphTemplate
         GraphNodeRecord fragmentOutput = StageOutput(
             "Fragment",
             ShaderStage.Fragment,
-            [new ShaderGraphOutput { id = "color", kind = ShaderIrOutputKind.Color }]);
+            [new ShaderGraphOutput { id = "color", kind = ShaderIrOutputKind.Color }]
+        );
         GraphNodeRecord fragmentCall = Source("Fragment.function", ShaderStage.Fragment, fragment, fragmentOutput);
-        Connect(Input("Fragment.uv", "float2", ShaderStage.Fragment, ShaderIrInputKind.Varying, "texcoord", 0), "value", fragmentCall, "input.uv");
-        Connect(Input("Fragment.color", "float4", ShaderStage.Fragment, ShaderIrInputKind.Varying, "color", 0), "value", fragmentCall, "input.vertexColor");
-        Connect(Input("Fragment.s_canvasTexture", "sampled-texture2d", ShaderStage.Fragment, ShaderIrInputKind.SampledTexture, location: 0), "value", fragmentCall, "input.s_canvasTexture");
+        Connect(
+            Input("Fragment.uv", "float2", ShaderStage.Fragment, ShaderIrInputKind.Varying, "texcoord", 0),
+            "value",
+            fragmentCall,
+            "input.uv"
+        );
+        Connect(
+            Input("Fragment.color", "float4", ShaderStage.Fragment, ShaderIrInputKind.Varying, "color", 0),
+            "value",
+            fragmentCall,
+            "input.vertexColor"
+        );
+        Connect(
+            Input("Fragment.s_canvasTexture", "sampled-texture2d", ShaderStage.Fragment, ShaderIrInputKind.SampledTexture, location: 0),
+            "value",
+            fragmentCall,
+            "input.s_canvasTexture"
+        );
         Connect(fragmentCall, "output.color", fragmentOutput, "color");
 
-        return ShaderGraphPrograms.Bind(
-            graph,
-            pass.name,
-            [vertexOutput.id, fragmentOutput.id],
-            serialization,
-            context);
+        return ShaderGraphPrograms.Bind(graph, pass.name, [vertexOutput.id, fragmentOutput.id], serialization, context);
 
         GraphNodeRecord StageOutput(
             string id,
             ShaderStage stage,
             ShaderGraphOutput[] outputs
         ) {
-            GraphNodeRecord node = Node(id, ShaderGraphDocument.C_OUTPUT_DEFINITION_ID, null);
-            Set(node, ShaderGraphDocument.C_SETTINGS_KEY, new ShaderGraphStageSettings
+            GraphNodeRecord node = Node(id, ShaderGraphDocument.OUTPUT_DEFINITION_ID, null);
+            Set(node, ShaderGraphDocument.SETTINGS_KEY, new ShaderGraphStageSettings
             {
                 stage = stage,
                 outputs = outputs
@@ -164,9 +200,9 @@ public sealed class CanvasShaderTemplate : ShaderGraphTemplate
             string semantic = "",
             int location = 0
         ) {
-            string stageId = stage.ToString();
-            GraphNodeRecord node = Node(id, "inno.shader.stage-input", stageId);
-            Set(node, ShaderGraphDocument.C_SETTINGS_KEY, new ShaderGraphInputSettings
+            string stageID = stage.ToString();
+            GraphNodeRecord node = Node(id, "inno.shader.stage-input", stageID);
+            Set(node, ShaderGraphDocument.SETTINGS_KEY, new ShaderGraphInputSettings
             {
                 id = id[(id.IndexOf('.') + 1)..],
                 type = new ShaderGraphType { id = type },
@@ -184,7 +220,7 @@ public sealed class CanvasShaderTemplate : ShaderGraphTemplate
             GraphNodeRecord output
         ) {
             GraphNodeRecord node = Node(id, "inno.shader.source", output.id.value);
-            Set(node, ShaderGraphDocument.C_STAGE_KEY, stage.ToString());
+            Set(node, ShaderGraphDocument.STAGE_KEY, stage.ToString());
             Set(node, "sourceId", function.identity.persistentID);
             Set(node, "sourcePath", function.assetPath.ToString());
             Set(node, "function", function.exports.Single());
@@ -193,18 +229,18 @@ public sealed class CanvasShaderTemplate : ShaderGraphTemplate
 
         GraphNodeRecord Node(
             string id,
-            string definitionId,
+            string definitionID,
             string? stage
         ) {
-            var node = new GraphNodeRecord(new GraphNodeID(id), definitionId)
+            var node = new GraphNodeRecord(new GraphNodeID(id), definitionID)
             {
-                position = new GraphPosition(
-                    80f + (graph.nodes.Count % 4) * 300f,
-                    80f + (graph.nodes.Count / 4) * 220f)
+                position = new GraphPosition(80f + (graph.nodes.Count % 4) * 300f, 80f + (graph.nodes.Count / 4) * 220f)
             };
             graph.AddNode(node);
             if (!string.IsNullOrWhiteSpace(stage))
-                Set(node, ShaderGraphDocument.C_STAGE_KEY, stage);
+            {
+                Set(node, ShaderGraphDocument.STAGE_KEY, stage);
+            }
             return node;
         }
 
@@ -212,19 +248,20 @@ public sealed class CanvasShaderTemplate : ShaderGraphTemplate
             GraphNodeRecord node,
             string key,
             T value
-        )
-            => node.SetValue(key, ShaderGraphDocument.Encode(value, serialization, context));
+        ) => node.SetValue(key, ShaderGraphDocument.Encode(value, serialization, context));
 
         void Connect(
             GraphNodeRecord source,
             string output,
             GraphNodeRecord target,
             string input
-        )
-            => graph.AddEdge(new GraphEdgeRecord(
+        ) => graph.AddEdge(
+            new GraphEdgeRecord(
                 new GraphEdgeID($"{source.id.value}.{output}->{target.id.value}.{input}"),
                 new GraphEndpoint(source.id, new GraphPortID(output)),
-                new GraphEndpoint(target.id, new GraphPortID(input))));
+                new GraphEndpoint(target.id, new GraphPortID(input))
+            )
+        );
     }
 
     private static void Validate(
@@ -234,11 +271,12 @@ public sealed class CanvasShaderTemplate : ShaderGraphTemplate
         ArgumentNullException.ThrowIfNull(function, parameter);
         if (function.isMissing
             || function.identity.persistentID == Guid.Empty
-            || function.exports.Length != 1)
-        {
+            || function.exports.Length != 1
+        ) {
             throw new ArgumentException(
                 "Choose an imported Canvas source function containing exactly one exported function.",
-                parameter);
+                parameter
+            );
         }
     }
 }
