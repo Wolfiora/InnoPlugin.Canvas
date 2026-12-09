@@ -1,8 +1,8 @@
+using System;
 using InnoEngine.Reflection;
 using InnoEngine.Scene;
 using InnoEngine.Serialization;
 using InnoEngine.UI;
-using System;
 
 namespace Inno.Plugin.Canvas.Samples;
 
@@ -16,15 +16,15 @@ public sealed class CanvasDemoController : GameBehavior
     private bool m_faded;
     private IDisposable? m_subscription;
 
-    /// <inheritdoc />
+    /// <inheritdoc/>
     protected override void Start()
     {
         if (!gameObject.TryGetComponent(out Canvas? canvas) || canvas is null)
-            return;
-        m_subscription = canvas.Listen(uiEvent =>
         {
-            if (uiEvent.type != UIEventType.Click || uiEvent.targetID != "launch")
-                return;
+            return;
+        }
+        m_subscription = canvas.Listen("launch", UIEventType.Click, _ =>
+        {
             m_clicks++;
             m_faded = !m_faded;
             canvas.SetText("status", $"Clicks: {m_clicks}");
@@ -32,6 +32,6 @@ public sealed class CanvasDemoController : GameBehavior
         });
     }
 
-    /// <inheritdoc />
+    /// <inheritdoc/>
     protected override void OnDestroy() => m_subscription?.Dispose();
 }

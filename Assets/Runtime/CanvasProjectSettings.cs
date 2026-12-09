@@ -1,5 +1,4 @@
 using System;
-
 using InnoEngine.Reflection;
 using InnoEngine.Serialization;
 using InnoEngine.Settings;
@@ -31,7 +30,9 @@ public sealed class CanvasProjectSettings : ISerializable
         set
         {
             if (!float.IsFinite(value) || value <= 0f || value > 100000f)
+            {
                 throw new ArgumentOutOfRangeException(nameof(value));
+            }
             field = value;
         }
     } = 100f;

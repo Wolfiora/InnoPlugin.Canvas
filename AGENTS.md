@@ -1,7 +1,15 @@
-# Canvas 源码可读性规范
+# InnoPlugin.Canvas agent instructions
 
-- 遵守 InnoEngine 的公开 API、命名、英文注释与架构约定。只整理手写源码；不编辑生成的 Bindings、缓存或第三方源码。
-- 字段、属性、无参数或单参数函数和短表达式在合理行宽内能完整写成一行时保持一行。参数超过一个的方法、构造函数、局部函数、委托、运算符、主构造函数和 Lambda 必须在 `(` 后换行，每个参数独占一行，`)` 与声明起始行对齐；若函数体紧随其后，写成 `) {`。自动格式化不能覆盖该规则。XML 文档标签沿用引擎架构校验器要求的展开形式。
-- 较长的声明、调用、条件和集合按语义分行并保持一致缩进；每行表达清楚的参数或逻辑组。不要把多条可执行语句挤在同一行。
-- 用空行分隔职责与处理阶段。带流程控制、异常处理或多个语句的成员展开为清晰的块；简单自动属性可以紧凑。
-- 注释只解释原因、约束和生命周期，使用英文。纯可读性整理不得改变行为、初始化顺序、公开契约、序列化数据或用户体验；批量整理后验证语法 token 与脚本编译。
+Architecture, responsibility, dependency direction and ownership take priority. Use InnoEngine Core IO, Events, Identity and Serialization. Keep source comments, public XML and development documentation in English. Preserve serialized keys and stable type identities. Generated bindings, caches and third-party source belong to their producers.
+
+## Start a task
+
+1. Confirm the workspace, owning feature, behavior and finite acceptance. Read the applicable [engine coding rules](.agents/rulebook/coding.md) and [C# style rules](.agents/rulebook/csharp-style/README.md).
+2. Identify the presentation, Editor authoring and runtime owners. Keep runtime scripts independent of Editor presentation. Use neutral editor contracts and the current authoring script projection. Validate API use against the explicitly selected engine checkout.
+3. Keep public APIs small and documented. Keep feature behavior with its owner. Reuse scene, asset, rendering and history contracts before adding a new protocol.
+
+## Verify and deliver
+
+Use the selected engine's `style check <plugin-root> --paths-from <handwritten-source-list>` and script compilation with the Build CLI's `scripts` command. Select the smallest relevant tests and product cases from the [plugin validation instructions](README.md). Test plugin installation with the package emitted by the official `plugin` command. Record the engine commit, plugin revision, target, results and untested cases. A missing environment or unexecuted check stays open.
+
+Keep formatting-only changes separate from behavior and naming. Before delivery, review resources, state rollback and extension retirement. Check that the branch covers the requested behavior, code, documentation and tests. Follow InnoEngine's human commit identity and delivery conventions.

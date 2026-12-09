@@ -1,11 +1,9 @@
 using System;
-using System.Collections.Generic;
-using InnoEngine.Events;
+using InnoEditor.Annotations;
 using InnoEngine.Reflection;
 using InnoEngine.Scene;
 using InnoEngine.Serialization;
 using InnoEngine.UI;
-using UiApi = InnoEngine.UI.UI;
 
 namespace Inno.Plugin.Canvas;
 
@@ -13,15 +11,14 @@ namespace Inno.Plugin.Canvas;
 /// Declares a retained UI document on this object's transformed world plane.
 /// </summary>
 [StableTypeID("385f32c2-aa2f-4383-82d0-dcedb722e680")]
-public sealed class Canvas : GameBehavior
+[Icon(IconIDs.CANVAS)]
+public sealed partial class Canvas : GameBehavior
 {
-    private readonly EventDispatcher m_eventDispatcher = new();
     private readonly CanvasRenderState m_renderState = new();
-    private readonly EventHub m_events;
     private UIContextHandle m_context;
     private UIDocumentHandle m_loadedDocument;
     private IUIService? m_ui;
-    private Guid m_documentId;
+    private Guid m_documentID;
     private long m_documentVersion;
     private int m_viewportWidth;
     private int m_viewportHeight;
@@ -32,73 +29,57 @@ public sealed class Canvas : GameBehavior
     /// <summary>
     /// Creates a Canvas with an isolated Core event hub for its document interactions.
     /// </summary>
-    public Canvas() => m_events = m_eventDispatcher.CreateHub();
+    public Canvas()
+    {
+        m_events = m_eventDispatcher.CreateHub();
+    }
 
     /// <summary>
     /// Gets or sets the imported RML document displayed by this canvas.
     /// </summary>
     [SerializableProperty]
+    [Header("Document", "Choose the UI document rendered on this object's world plane.")]
+    [InspectorName("Source")]
     public UIDocumentAsset? document { get; set; }
 
     /// <summary>
     /// Gets or sets the fixed horizontal RML layout extent in logical pixels.
     /// </summary>
     [SerializableProperty]
+    [Header("Layout", "Logical size used for layout before the scene Transform is applied.")]
+    [InspectorName("Width (px)")]
+    [Range(1, 4096)]
     public int referenceWidth
     {
         get => m_referenceWidth;
         set => m_referenceWidth = value is >= 1 and <= 4096
-            ? value : throw new ArgumentOutOfRangeException(nameof(value));
+                                  ? value
+                                  : throw new ArgumentOutOfRangeException(nameof(value));
     }
 
     /// <summary>
     /// Gets or sets the fixed vertical RML layout extent in logical pixels.
     /// </summary>
     [SerializableProperty]
+    [InspectorName("Height (px)")]
+    [Range(1, 4096)]
     public int referenceHeight
     {
         get => m_referenceHeight;
         set => m_referenceHeight = value is >= 1 and <= 4096
-            ? value : throw new ArgumentOutOfRangeException(nameof(value));
+                                   ? value
+                                   : throw new ArgumentOutOfRangeException(nameof(value));
     }
 
     /// <summary>
     /// Gets whether the plugin currently owns a live UI context for this component.
     /// </summary>
-    public bool isReady => m_context.isValid && m_loadedDocument.isValid;
-
-    internal CanvasRenderState renderState => m_renderState;
-
-    /// <summary>
-    /// Subscribes to document interactions through this Canvas's Core event hub.
-    /// </summary>
-    /// <param name="handler">
-    /// The callback invoked for each document event.
-    /// </param>
-    /// <param name="priority">
-    /// Listener priority within this Canvas; higher values run first.
-    /// </param>
-    /// <returns>
-    /// A token that removes the listener when disposed.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    /// The handler is null.
-    /// </exception>
-    /// <exception cref="InvalidOperationException">
-    /// The Canvas has been destroyed.
-    /// </exception>
-    public IDisposable Listen(
-        Action<UIEvent> handler,
-        int priority = 0
-    ) {
-        ArgumentNullException.ThrowIfNull(handler);
-        return m_events.Listen<CanvasUiEvent>(uiEvent => handler(uiEvent.value), priority);
-    }
+    public bool isReady => m_ui is { } ui && IsCurrentDocument(ui, m_context, m_loadedDocument);
 
     /// <summary>
     /// Replaces an element's children with escaped plain text.
     /// </summary>
-    /// <param name="elementId">
+    /// <param name="elementID">
     /// The target element identifier.
     /// </param>
     /// <param name="text">
@@ -111,14 +92,17 @@ public sealed class Canvas : GameBehavior
     /// The Canvas has not created its runtime document.
     /// </exception>
     public bool SetText(
-        string elementId,
+        string elementID,
         string text
-    ) => UiApi.SetText(RequireContext(), RequireDocument(), elementId, text);
+    ) {
+        var (ui, context, loaded) = RequireDocument();
+        return ui.SetText(context, loaded, elementID, text);
+    }
 
     /// <summary>
     /// Replaces an element's children with explicitly language-tagged document content.
     /// </summary>
-    /// <param name="elementId">
+    /// <param name="elementID">
     /// The target element identifier.
     /// </param>
     /// <param name="content">
@@ -128,15 +112,17 @@ public sealed class Canvas : GameBehavior
     /// <see langword="true"/> when the active document contained the target element.
     /// </returns>
     public bool SetContent(
-        string elementId,
+        string elementID,
         UIDocumentFragment content
-    )
-        => UiApi.SetContent(RequireContext(), RequireDocument(), elementId, content);
+    ) {
+        var (ui, context, loaded) = RequireDocument();
+        return ui.SetContent(context, loaded, elementID, content);
+    }
 
     /// <summary>
     /// Sets one attribute on an element in the active document.
     /// </summary>
-    /// <param name="elementId">
+    /// <param name="elementID">
     /// The target element identifier.
     /// </param>
     /// <param name="name">
@@ -152,16 +138,18 @@ public sealed class Canvas : GameBehavior
     /// The Canvas has not created its runtime document.
     /// </exception>
     public bool SetAttribute(
-        string elementId,
+        string elementID,
         string name,
         string value
-    )
-        => UiApi.SetAttribute(RequireContext(), RequireDocument(), elementId, name, value);
+    ) {
+        var (ui, context, loaded) = RequireDocument();
+        return ui.SetAttribute(context, loaded, elementID, name, value);
+    }
 
     /// <summary>
     /// Activates or deactivates one class on an element in the active document.
     /// </summary>
-    /// <param name="elementId">
+    /// <param name="elementID">
     /// The target element identifier.
     /// </param>
     /// <param name="className">
@@ -177,11 +165,13 @@ public sealed class Canvas : GameBehavior
     /// The Canvas has not created its runtime document.
     /// </exception>
     public bool SetClass(
-        string elementId,
+        string elementID,
         string className,
         bool active
-    )
-        => UiApi.SetClass(RequireContext(), RequireDocument(), elementId, className, active);
+    ) {
+        var (ui, context, loaded) = RequireDocument();
+        return ui.SetClass(context, loaded, elementID, className, active);
+    }
 
     /// <summary>
     /// Registers one in-memory texture source for use by the active RML document.
@@ -198,24 +188,63 @@ public sealed class Canvas : GameBehavior
     public void RegisterTexture(
         string source,
         UITextureData texture
-    ) => UiApi.RegisterTexture(RequireContext(), source, texture);
+    ) {
+        var (ui, context, _) = RequireDocument();
+        ui.RegisterTexture(context, source, texture);
+    }
+
+    internal CanvasRenderState renderState => m_renderState;
+
+    /// <inheritdoc/>
+    protected override void Update()
+    {
+        if (m_ui is { } ui && !IsCurrentDocument(ui, m_context, m_loadedDocument))
+        {
+            ReleaseDocument();
+        }
+        m_eventDispatcher.Flush();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnDisable() => ReleaseDocument();
+
+    /// <inheritdoc/>
+    protected override void OnDestroy()
+    {
+        try
+        {
+            ReleaseDocument();
+        }
+        finally
+        {
+            m_events.Dispose();
+        }
+    }
 
     internal (IUIService ui, UIContextHandle context, UIDocumentHandle loadedDocument) EnsureDocument(
         int width,
         int height,
         float density
     ) {
+        if (!isActiveAndEnabled)
+        {
+            throw new InvalidOperationException("Canvas must be attached to an active object and enabled.");
+        }
         UIDocumentAsset source = document is { isMissing: false, source: not null } available
-            ? available : throw new InvalidOperationException("Canvas has no usable UI document.");
+                                 ? available
+                                 : throw new InvalidOperationException("Canvas has no usable UI document.");
         IUIService ui = UIExecutionContext.current;
-        if (m_context.isValid &&
-            (!ReferenceEquals(m_ui, ui) || m_documentId != source.identity.persistentID
-                || m_documentVersion != source.contentVersion))
+        if (m_context.isValid
+            && (!ReferenceEquals(m_ui, ui) || m_documentID != source.identity.persistentID
+                || m_documentVersion != source.contentVersion)
+        ) {
             ReleaseDocument();
+        }
         if (!m_context.isValid)
         {
-            UIContextHandle context = ui.CreateContext(new UIContextOptions(
-                $"Canvas/{identity.runtimeIdentity}", width, height, density));
+            UIContextHandle context = ui.CreateContext(
+                new UIContextOptions($"Canvas/{identity.runtimeIdentity}", width, height, density)
+            );
             try
             {
                 UIDocumentHandle loaded = ui.LoadDocument(context, source);
@@ -223,7 +252,7 @@ public sealed class Canvas : GameBehavior
                 m_ui = ui;
                 m_context = context;
                 m_loadedDocument = loaded;
-                m_documentId = source.identity.persistentID;
+                m_documentID = source.identity.persistentID;
                 m_documentVersion = source.contentVersion;
                 m_viewportWidth = width;
                 m_viewportHeight = height;
@@ -245,63 +274,38 @@ public sealed class Canvas : GameBehavior
         return (ui, m_context, m_loadedDocument);
     }
 
-    /// <inheritdoc />
-    protected override void Update() => m_eventDispatcher.Flush();
-
-    /// <inheritdoc />
-    protected override void OnDestroy()
-    {
-        ReleaseDocument();
-        m_events.Dispose();
-    }
-
-    private void ReleaseDocument()
-    {
-        m_eventDispatcher.DiscardPending();
-        if (m_ui is not null && m_context.isValid)
-        {
-            try
-            {
-                m_ui.DestroyContext(m_context);
-            }
-            catch (ObjectDisposedException) { }
-        }
-        m_ui = null;
-        m_context = default;
-        m_loadedDocument = default;
-        m_renderState.Clear();
-    }
-
     internal bool IsCurrentDocument(
         IUIService ui,
         UIContextHandle context,
         UIDocumentHandle loadedDocument
     ) => !isDestroyed && isActiveAndEnabled
-        && ReferenceEquals(m_ui, ui) && m_context == context && m_loadedDocument == loadedDocument
-        && document is { isMissing: false, source: not null } source
-        && source.identity.persistentID == m_documentId && source.contentVersion == m_documentVersion;
+         && ReferenceEquals(m_ui, ui) && m_context == context && m_loadedDocument == loadedDocument
+         && document is { isMissing: false, source: not null } source
+         && source.identity.persistentID == m_documentID && source.contentVersion == m_documentVersion;
 
-    internal void PublishEvents(IReadOnlyList<UIEvent> events)
+    private void ReleaseDocument()
     {
-        ArgumentNullException.ThrowIfNull(events);
-        foreach (UIEvent uiEvent in events)
-            m_eventDispatcher.Enqueue(new CanvasUiEvent(uiEvent));
+        m_eventDispatcher.DiscardPending();
+        IUIService? ui = m_ui;
+        UIContextHandle context = m_context;
+        m_ui = null;
+        m_context = default;
+        m_loadedDocument = default;
+        m_renderState.Clear();
+        if (ui is not null && context.isValid)
+        {
+            try
+            {
+                ui.DestroyContext(context);
+            }
+            catch (ObjectDisposedException) { }
+        }
     }
 
-    private UIContextHandle RequireContext()
-        => EnsureDocument(m_context.isValid ? m_viewportWidth : referenceWidth,
+    private (IUIService ui, UIContextHandle context, UIDocumentHandle document) RequireDocument()
+        => EnsureDocument(
+            m_context.isValid ? m_viewportWidth : referenceWidth,
             m_context.isValid ? m_viewportHeight : referenceHeight,
-            m_context.isValid ? m_density : 1f).context;
-
-    private UIDocumentHandle RequireDocument()
-        => EnsureDocument(m_context.isValid ? m_viewportWidth : referenceWidth,
-            m_context.isValid ? m_viewportHeight : referenceHeight,
-            m_context.isValid ? m_density : 1f).loadedDocument;
-
-    private sealed class CanvasUiEvent : Event
-    {
-        public CanvasUiEvent(UIEvent value) => this.value = value;
-
-        public UIEvent value { get; }
-    }
+            m_context.isValid ? m_density : 1f
+        );
 }
